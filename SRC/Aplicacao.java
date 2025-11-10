@@ -39,8 +39,9 @@ public class Aplicacao {
                     break;
                     
                 case 6:
-                    System.out.println("Opção 6: Gerenciar Usuários");
+                    gerenciarUsuarios(scanner);
                     break;
+
                 case 7:
                     System.out.println("Saindo...");
                     executando = false;
@@ -109,5 +110,48 @@ private static void gerenciarTipos(Scanner scanner) {
                 System.out.println("Opção inválida.");
         }
     }
-}
+ }
+        /**
+     * Sub-menu para Gerenciar Usuários.
+     */
+    private static void gerenciarUsuarios(Scanner scanner) {
+        boolean rodando = true;
+        while (rodando) {
+            System.out.println("\n--- Gerenciar Usuários ---");
+            System.out.println("1. Listar Usuários");
+            System.out.println("2. Cadastrar Novo Usuário");
+            System.out.println("3. Editar Senha de Usuário");
+            System.out.println("4. Voltar ao Menu Principal");
+            System.out.print("Escolha uma opção: ");
+
+            int opcao = scanner.nextInt();
+            scanner.nextLine(); // Consumir o "Enter"
+
+            switch (opcao) {
+                case 1:
+                    usuarioService.listarUsuarios();
+                    break;
+                case 2:
+                    System.out.print("Digite o login do novo usuário: ");
+                    String login = scanner.nextLine();
+                    System.out.print("Digite a senha: ");
+                    String senha = scanner.nextLine();
+                    usuarioService.cadastrarUsuario(login, senha);
+                    break;
+                case 3:
+                    System.out.print("Digite o ID do usuário a editar: ");
+                    int idEditar = scanner.nextInt();
+                    scanner.nextLine();
+                    System.out.print("Digite a nova senha: ");
+                    String novaSenha = scanner.nextLine();
+                    usuarioService.editarUsuario(idEditar, null, novaSenha); // (null para novoLogin, não vamos alterar por enquanto)
+                    break;
+                case 4:
+                    rodando = false; // Sai do loop e volta ao menu principal
+                    break;
+                default:
+                    System.out.println("Opção inválida.");
+            }
+        }
+    }
 }
