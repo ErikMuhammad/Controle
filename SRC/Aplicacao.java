@@ -5,10 +5,6 @@ import SRC.APP.service.TipoDespesaService;
 import SRC.APP.service.UsuarioService;
 import java.util.Scanner;
 
-/**
- * Classe principal que executa o sistema e exibe o Menu.
- * Requisito: Menu Principal.
- */
 public class Aplicacao {
 
     // Instancia os serviços que contêm as regras de negócio
@@ -21,37 +17,29 @@ public class Aplicacao {
         boolean executando = true;
 
         System.out.println("--- Bem-vindo ao Sistema de Controle de Despesas ---");
-        // TODO: Implementar tela de Login (chamar usuarioService.autenticar())
-        
         while (executando) {
             exibirMenu();
             int opcao = scanner.nextInt();
-            scanner.nextLine(); // Consumir o "Enter"
-
+            scanner.nextLine();
             switch (opcao) {
                 case 1:
                     System.out.println("Opção 1: Entrar Despesa");
-                    // TODO: Chamar método para 'entrarDespesa(scanner)'
                     break;
                 case 2:
                     System.out.println("Opção 2: Anotar Pagamento");
-                    // TODO: Chamar método para 'anotarPagamento(scanner)'
                     break;
                 case 3:
                     System.out.println("Opção 3: Listar Despesas em Aberto");
-                    // TODO: Chamar método para 'listarDespesasEmAberto(scanner)'
                     break;
                 case 4:
                     System.out.println("Opção 4: Listar Despesas Pagas");
-                    // TODO: Chamar método para 'listarDespesasPagas(scanner)'
                     break;
                 case 5:
-                    System.out.println("Opção 5: Gerenciar Tipos de Despesa");
-                    // TODO: Chamar método para 'gerenciarTipos(scanner)'
+                    gerenciarTipos(scanner); 
                     break;
+                    
                 case 6:
                     System.out.println("Opção 6: Gerenciar Usuários");
-                    // TODO: Chamar método para 'gerenciarUsuarios(scanner)'
                     break;
                 case 7:
                     System.out.println("Saindo...");
@@ -61,9 +49,6 @@ public class Aplicacao {
                     System.out.println("Opção inválida. Tente novamente.");
             }
         }
-        
-        // TODO: Antes de sair, chamar os métodos salvarEmArquivo() de todos os serviços.
-        // ex: despesaService.salvarEmArquivo();
         
         scanner.close();
         System.out.println("Sistema encerrado.");
@@ -81,7 +66,48 @@ public class Aplicacao {
         System.out.print("Escolha uma opção: ");
     }
     
-    // TODO: Criar os métodos auxiliares que o menu chama
-    // Ex: private static void gerenciarUsuarios(Scanner scanner) { ... }
-    // Ex: private static void entrarDespesa(Scanner scanner) { ... }
+private static void gerenciarTipos(Scanner scanner) {
+    boolean rodando = true;
+    while (rodando) {
+        System.out.println("\n--- Gerenciar Tipos de Despesa ---");
+        System.out.println("1. Listar Tipos");
+        System.out.println("2. Criar Novo Tipo");
+        System.out.println("3. Editar Tipo");
+        System.out.println("4. Excluir Tipo");
+        System.out.println("5. Voltar ao Menu Principal");
+        System.out.print("Escolha uma opção: ");
+
+        int opcao = scanner.nextInt();
+        scanner.nextLine(); 
+        switch (opcao) {
+            case 1:
+                tipoService.listarTipos();
+                break;
+            case 2:
+                System.out.print("Digite o nome do novo tipo: ");
+                String nome = scanner.nextLine();
+                tipoService.criarTipo(nome);
+                break;
+            case 3:
+                System.out.print("Digite o ID do tipo a editar: ");
+                int idEditar = scanner.nextInt();
+                scanner.nextLine();
+                System.out.print("Digite o novo nome: ");
+                String novoNome = scanner.nextLine();
+                tipoService.editarTipo(idEditar, novoNome);
+                break;
+            case 4:
+                System.out.print("Digite o ID do tipo a excluir: ");
+                int idExcluir = scanner.nextInt();
+                scanner.nextLine();
+                tipoService.excluirTipo(idExcluir);
+                break;
+            case 5:
+                rodando = false; 
+                break;
+            default:
+                System.out.println("Opção inválida.");
+        }
+    }
+}
 }
