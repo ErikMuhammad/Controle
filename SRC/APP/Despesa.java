@@ -2,11 +2,6 @@ package SRC.APP;
 
 import java.time.LocalDate;
 
-/**
- * Classe ABSTRATA que representa a base de uma despesa.
- * Implementa a interface Pagavel.
- * Requisitos: Classe Abstrata, Herança, Interface, Estático, Sobrecarga.
- */
 public abstract class Despesa implements Pagavel {
 
     // Atributos
@@ -33,21 +28,17 @@ public abstract class Despesa implements Pagavel {
         this.dataVencimento = vencimento;
         this.tipo = tipo;
         this.paga = false;
-        contadorDespesas++; // Incrementa o contador global
+        contadorDespesas++; 
     }
 
     /**
      * Requisito: Construtor 2 (Sobrecarga).
      */
     public Despesa(int id, String descricao, double valor, LocalDate vencimento) {
-        this(id, descricao, valor, vencimento, null); // Chama o outro construtor
+        this(id, descricao, valor, vencimento, null);
+
     }
 
-    // --- Métodos da Interface Pagavel ---
-
-    /**
-     * Requisito: Sobrescrita de método da interface.
-     */
     @Override
     public void realizarPagamento(LocalDate dataPagamento) {
         this.dataPagamento = dataPagamento;
@@ -81,5 +72,9 @@ public abstract class Despesa implements Pagavel {
     
     public static int getContadorDespesas() {
         return contadorDespesas;
+    }
+
+    public LocalDate getDataPagamento() {
+        return dataPagamento;
     }
 }

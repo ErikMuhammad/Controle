@@ -1,15 +1,24 @@
 package SRC;
 
+import SRC.APP.Despesa;
+import SRC.APP.TipoDeDespesa;
+import SRC.APP.model.DespesaAlimentacao;
+import SRC.APP.model.DespesaSuperflua;
+import SRC.APP.model.DespesaTransporte;
 import SRC.APP.service.DespesaService;
 import SRC.APP.service.TipoDespesaService;
 import SRC.APP.service.UsuarioService;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
 
 public class Aplicacao {
 
-    // Instancia os serviços que contêm as regras de negócio
-    private static DespesaService despesaService = new DespesaService();
     private static TipoDespesaService tipoService = new TipoDespesaService();
+    private static DespesaService despesaService = new DespesaService(tipoService);
     private static UsuarioService usuarioService = new UsuarioService();
 
     public static void main(String[] args) {
@@ -23,16 +32,16 @@ public class Aplicacao {
             scanner.nextLine();
             switch (opcao) {
                 case 1:
-                    System.out.println("Opção 1: Entrar Despesa");
+                    entrarDespesa(scanner);
                     break;
                 case 2:
-                    System.out.println("Opção 2: Anotar Pagamento");
+                    anotarPagamento(scanner);
                     break;
                 case 3:
-                    System.out.println("Opção 3: Listar Despesas em Aberto");
+                    listarDespesas(scanner, false);
                     break;
                 case 4:
-                    System.out.println("Opção 4: Listar Despesas Pagas");
+                   listarDespesas(scanner, true);
                     break;
                 case 5:
                     gerenciarTipos(scanner); 
@@ -152,6 +161,153 @@ private static void gerenciarTipos(Scanner scanner) {
                 default:
                     System.out.println("Opção inválida.");
             }
+        }
+    }
+    /**
+     * Método auxiliar para ler uma data do usuário.
+     */
+    private static LocalDate lerData(Scanner scanner, String prompt) {
+        while (true) {
+            try {
+                System.out.print(prompt + " (AAAA-MM-DD): ");
+                return LocalDate.parse(scanner.nextLine());
+            } catch (DateTimeParseException e) {
+                System.out.println("Data inválida. Use o formato AAAA-MM-DD.");
+            }
+        }
+    }
+
+    /**
+     * Opção 1: Entrar Despesa.
+     */
+    private static void entrarDespesa(Scanner scanner) {
+        System.out.println("\n--- Entrar Nova Despesa ---");
+        
+        // 1. Escolher o Tipo (Categoria)
+        System.out.println("Escolha o Tipo de Despesa:");
+        tipoService.listarTipos();
+        System.out.print("Digite o ID do Tipo: ");
+        int tipoId = scanner.nextInt();
+        scanner.nextLine(); // Consome o Enter
+        
+        Optional<TipoDeDespesa> tipoOpt = tipoService.buscarPorId(tipoId);
+        if (!tipoOpt.isPresent()) {
+            System.out.println("Erro: Tipo de despesa não encontrado.");
+            return;
+        }
+        TipoDeDespesa tipo = tipoOpt.get();
+
+        // 2. Escolher a Categoria (Sub-classe)
+        System.out.println("Escolha a Categoria (1=Alimentação, 2=Transporte, 3=Supérfluo): ");
+        int categoria = scanner.nextInt();
+        scanner.nextLine(); // Consome o Enter
+        
+        // 3. Pegar dados comuns
+        System.out.print("Digite a descrição: ");
+        String descricao = scanner.nextLine();
+        System.out.print("Digite o valor: ");
+        double valor = scanner.nextDouble();
+        scanner.nextLine(); // Consome o Enter
+        LocalDate vencimento = lerData(scanner, "Digite a data de vencimento");
+        
+        int novoId = despesaService.getProximoId();
+        Despesa novaDespesa = null;
+        
+        // 4. Instanciar o objeto correto (Polimorfismo)
+        switch (categoria) {
+            case 1:
+                novaDespesa = new DespesaAlimentacao(novoId, descricao, valor, vencimento, tipo);
+                break;
+            case 2:
+                novaDespesa = new DespesaTransporte(novoId, descricao, valor, vencimento, tipo);
+                break;
+            case 3:
+                novaDespesa = new DespesaSuperflua(novoId, descricao, valor, vencimento, tipo);
+                break;
+            default:
+                System.out.println("Categoria inválida.");
+                return;
+        }
+        
+        // 5. Enviar para o serviço
+        despesaService.entrarDespesa(novaDespesa);
+    }
+
+    /**
+     * Opção 2: Anotar Pagamento.
+     */
+    private static void anotarPagamento(Scanner scanner) {
+        System.out.println("\n--- Anotar Pagamento ---");
+        System.out.print("Digite o ID da despesa a ser paga: ");
+        int idDespesa = scanner.nextInt();
+        scanner.nextLine(); // Consome o Enter
+        
+        LocalDate dataPagamento = lerData(scanner, "Digite a data do pagamento");
+        
+        despesaService.anotarPagamento(idDespesa, dataPagamento);
+    }
+
+    /**
+     * Opção 3 e 4: Listar Despesas (em aberto ou pagas).
+     */
+    private static void listarDespesas(Scanner scanner, boolean pagas) {
+        String titulo = pagas ? "Pagas" : "em Aberto";
+        System.out.println("\n--- Listar Despesas " + titulo + " ---");
+        
+        LocalDate inicio = lerData(scanner, "Digite a data de INÍCIO do período");
+        LocalDate fim = lerData(scanner, "Digite a data de FIM do período");
+        
+        List<Despesa> lista = despesaService.listarDespesas(pagas, inicio, fim);
+        
+        if (lista.isEmpty()) {
+            System.out.println("Nenhuma despesa encontrada para este período.");
+            return;
+        }
+        
+        // Imprime o cabeçalho
+        System.out.printf("%-5s %-20s %-10s %-12s %-15s%n", 
+            "ID", "Descrição", "Valor", "Vencimento", "Categoria");
+        System.out.println("------------------------------------------------------------------");
+        
+        for (Despesa d : lista) {
+            System.out.printf("%-5d %-20s %-10.2f %-12s %-15s%n",
+                d.getId(),
+                d.getDescricao(),
+                d.getValorPendente(), // Usa o método polimórfico (pode ter juros)
+                d.getDataVencimento().toString(),
+                d.getCategoriaDespesa() // Usa o método polimórfico
+            );
+        }
+        
+        // Submenu (Requisito: Editar/Excluir)
+        System.out.println("\n--- Submenu de Ações ---");
+        System.out.println("1. Editar Despesa");
+        System.out.println("2. Excluir Despesa");
+        System.out.println("3. Voltar ao Menu Principal");
+        System.out.print("Escolha uma opção: ");
+        
+        int opcao = scanner.nextInt();
+        scanner.nextLine(); // Consome o Enter
+        
+        switch (opcao) {
+            case 1:
+                System.out.print("Digite o ID da despesa para EDITAR: ");
+                int idEditar = scanner.nextInt();
+                scanner.nextLine();
+                // TODO: Pedir novos dados (descrição, valor)
+                // despesaService.editarDespesa(idEditar, novaDesc, novoValor);
+                System.out.println("Funcionalidade 'Editar' ainda em construção.");
+                break;
+            case 2:
+                System.out.print("Digite o ID da despesa para EXCLUIR: ");
+                int idExcluir = scanner.nextInt();
+                scanner.nextLine();
+                despesaService.excluirDespesa(idExcluir);
+                break;
+            case 3:
+                return;
+            default:
+                System.out.println("Opção inválida.");
         }
     }
 }
